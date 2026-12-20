@@ -1652,7 +1652,7 @@ function mqttConnect() {
         }, "mqtt");
       } else if (kind === "availability") {
         S.espAvail = text.trim() === "online" ? "online" : "offline";
-        logLine("conn", "ESP32 availability: " + S.espAvail);
+        /* availability flapping is shown in header/diagnostics, not spammed to log */
         setMsg(S.espAvail === "online" ? "ESP32 online." : "ESP32 offline (Last Will).");
         refreshGating(); updateDiag();
       } else if (kind === "status") {
@@ -1661,7 +1661,7 @@ function mqttConnect() {
         onEventRaw(JSON.parse(text).raw || text);
       } else if (kind === "params") {
         if (parseParamsRaw(JSON.parse(text).raw || "")) {
-          logLine("info", "Parameters received (PAR).");
+          /* PAR is routine; do not spam log */
         }
       } else if (kind === "ack") {
         onAck(JSON.parse(text));
