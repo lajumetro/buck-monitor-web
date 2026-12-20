@@ -720,12 +720,11 @@ $("btnTheme").addEventListener("click", function () {
 /* ---------------- connection state / button gating ---------------- */
 function canCommand() {
   if (S.mode === "sim") return S.simOn;
-  return S.brokerState === "connected" && S.espAvail === "online";
+  return S.brokerState === "connected";
 }
 function commandBlockReason() {
   if (S.mode === "sim") return "Simulation is stopped — press Connect to run it.";
   if (S.brokerState !== "connected") return "MQTT broker not connected — command not sent.";
-  if (S.espAvail !== "online") return "ESP32 availability is " + S.espAvail + " — command not sent.";
   return "";
 }
 function refreshGating() {
@@ -829,9 +828,10 @@ function diagItems() {
     items.push(S.espAvail === "online"
       ? ["ok", "ESP32 online (availability)"]
       : ["err", "ESP32 availability: " + S.espAvail]);
-    if (S.status) {
-      items.push(S.status.stm
-        ? ["ok", "STM32 link online" + (S.status.rssi ? ", RSSI " + S.status.rssi + " dBm" : "")]
+    var freshDat = S.lastDatAt && (performance.now() - S.lastDatAt) < 3000;
+    if (freshDat || S.status) {
+      items.push((freshDat || S.status.stm)
+        ? ["ok", "STM32 link online" + (S.status && S.status.rssi ? ", RSSI " + S.status.rssi + " dBm" : "")]
         : ["err", "STM32 link offline (ESP status)"]);
     }
   } else {
@@ -1211,12 +1211,14 @@ function sendCommand(raw, opts) {
     return true;
   }
   S.pending[id] = { cmd: cmd, reply: !!opts.reply, timer: setTimeout(function () {
+    var d = S.dat, okState = d && ((cmd === "OFF" && d.st === 0) || (cmd === "ON" && d.st === 2));
     delete S.pending[id];
-    var msg = "Timeout waiting ack for " + cmd + " [" + id + "]";
-    logLine("error", msg);
+    var msg = okState ? cmd + " confirmed by telemetry [" + id + "]"
+      : "Timeout waiting ack for " + cmd + " [" + id + "]";
+    logLine(okState ? "ack" : "error", msg);
     setMsg(msg);
     if (opts.reply) $("termReply").textContent = msg;
-  }, 6000) };
+  }, 10000) };
   S.mqttClient.publish(BASE_TOPIC + "/cmd", JSON.stringify({ id: id, cmd: cmd }),
     { qos: 1, retain: false }, function (err) {
       if (err) {
@@ -1242,9 +1244,7 @@ function onAck(obj) {
   if (!p || p.reply) $("termReply").textContent = line;
   if (obj.reply && obj.reply.indexOf("PAR,") === 0) parseParamsRaw(obj.reply);
   /* Re-read active values after a setting change, like the desktop app. */
-  if (obj.result === "ok" && /^(VSET|ILIM|SLEW|ON|CLR)\b/.test(obj.cmd || "")) {
-    setTimeout(function () { if (canCommand()) sendCommand("GET"); }, 300);
-  }
+  /* No automatic GET: extra MQTT traffic made the ESP session flap. */
 }
 
 /* control wiring */
