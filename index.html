@@ -1,21 +1,21 @@
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta name="color-scheme" content="dark light" />
+<meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
 <title>Buck Monitor Web</title>
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <style>
-  :root, [data-theme="dark"]{
+  [data-theme="dark"]{
     --bg:#0e0f10; --panel:#17181a; --panel2:#1f2023; --line:#2c2e31; --grid:#202225;
     --field:#6b6f75; --text:#ececea; --muted:#a1a39f; --accent:#ffc20e; --on-accent:#0e0f10;
     --accent-ink:#ffc20e; --danger:#ff7a6b; --on-danger:#0e0f10; --ok:#7fd49b; --warn:#ffb04a;
     --btn-active:#26282c; --primary-active:#ffd23f; --danger-active:#ff9a8e;
     --s1:#338ced; --s2:#e76624; --s3:#00a888; color-scheme:dark;
   }
-  [data-theme="light"]{
+  :root:not([data-theme="dark"]){
     --bg:#f4f4f1; --panel:#e7e7e3; --panel2:#dcdcd6; --line:#cbcbc5; --grid:#e2e2dd;
     --field:#7d7f83; --text:#17181a; --muted:#55575a; --accent:#ffc20e; --on-accent:#17181a;
     --accent-ink:#8f6200; --danger:#c4321f; --on-danger:#ffffff; --ok:#1d7a3c; --warn:#9a5b00;
@@ -46,7 +46,6 @@
   .conn label{font-size:12.5px;color:var(--muted)}
   .conn select,.conn input{background:var(--panel2);border:1px solid var(--line);min-height:36px;padding:5px 9px;border-radius:2px}
   .conn input::placeholder{color:var(--field)}
-  #brokerUrl{width:300px} #mqttUser{width:150px} #mqttPass{width:150px}
   .conn-state{display:flex;align-items:center;gap:8px;font-size:12.5px;min-width:170px}
   .dot{width:10px;height:10px;border-radius:50%;background:var(--field);flex:none}
   .dot.ok{background:var(--ok)} .dot.warn{background:var(--warn)} .dot.err{background:var(--danger)}
@@ -66,8 +65,32 @@
   .sim-chip{background:var(--accent);color:var(--on-accent);font-weight:700;font-size:12.5px;
     letter-spacing:1px;padding:8px 12px;display:none;align-items:center}
   body.sim .sim-chip{display:flex}
-  body.sim .mqtt-only{display:none}
   body:not(.sim) .sim-only{display:none}
+
+  /* ---------- login ---------- */
+  body.locked > *:not(#login){display:none !important}
+  body:not(.locked) #login{display:none}
+  #login{min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;
+    padding:24px 16px;background:var(--bg)}
+  .login-card{width:100%;max-width:380px;background:var(--panel);padding:28px 26px 24px}
+  .login-card .brand{font-size:24px}
+  .login-card h1{font-size:20px;font-weight:700;margin:26px 0 4px}
+  .login-card .hint{color:var(--muted);font-size:13.5px;margin:0 0 6px}
+  .login-card label{display:block;font-size:12.5px;color:var(--muted);margin:14px 0 5px}
+  .login-card input{width:100%;background:var(--panel2);border:1px solid var(--line);min-height:44px;
+    padding:8px 11px;border-radius:2px}
+  .login-card input:focus-visible,.login-card summary:focus-visible,.login-card .btn:focus-visible{
+    outline:2px solid var(--accent-ink);outline-offset:2px}
+  .login-card details{margin-top:14px;font-size:13px;color:var(--muted)}
+  .login-card summary{cursor:pointer;min-height:36px;display:flex;align-items:center}
+  .login-card summary::-webkit-details-marker{display:none}
+  .login-card summary::before{content:"\25B8";width:14px}
+  .login-card details[open] summary::before{content:"\25BE"}
+  .login-err{display:none;margin-top:16px;padding:9px 11px;background:var(--panel2);
+    border-left:3px solid var(--danger);color:var(--danger);font-size:13.5px}
+  .login-err.show{display:block}
+  .login-actions{display:flex;flex-direction:column;gap:8px;margin-top:20px}
+  .login-actions .btn{width:100%;min-height:46px}
 
   /* ---------- fault banner ---------- */
   #faultBanner{display:none;background:var(--danger);color:var(--on-danger);
@@ -125,15 +148,6 @@
   canvas.chart{display:block;width:100%;background:var(--panel);touch-action:pan-y}
   .side h3{font-size:13px;font-weight:700;letter-spacing:.6px;margin:0 0 4px}
   .side .sep{height:1px;background:var(--line);margin:12px 0}
-  #diagram{width:100%;height:auto;display:block;background:var(--panel)}
-  #diagram text{font-family:"Bahnschrift","Segoe UI",system-ui,sans-serif;fill:var(--text)}
-  #diagram .lbl{font-size:12px;fill:var(--muted)}
-  #diagram .val{font-size:13px;font-weight:700}
-  #diagram .wire{stroke:var(--muted);stroke-width:2;fill:none}
-  #diagram .comp{stroke:var(--text);stroke-width:2;fill:none}
-  #diagram .on{stroke:var(--accent-ink)}
-  #diagram .on-fill{fill:var(--accent)}
-  #diagram .dim{opacity:.35}
   .diag{font-size:13px;line-height:1.65}
   .diag .mark{display:inline-block;width:30px;font-weight:700}
   .sim-controls .row{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-top:6px}
@@ -192,14 +206,12 @@
   @media (max-width:1180px){
     .stage{grid-template-columns:minmax(0,1fr) 360px}
     .tiles{grid-template-columns:repeat(3,1fr)}
-    #brokerUrl{width:240px}
   }
   @media (max-width:900px){
     header{padding:10px 14px}
     .brand{font-size:22px}
     .head-right{margin-left:0;width:100%}
     .conn{flex:1}
-    #brokerUrl{flex:1;min-width:180px;width:auto}
     .body{flex-direction:column;min-height:0}
     nav{width:auto;flex-direction:row;padding:0;overflow-x:auto}
     nav button{width:auto;flex:1;justify-content:center;border-left:0;border-bottom:3px solid transparent;
@@ -215,7 +227,6 @@
   @media (max-width:560px){
     .tiles{grid-template-columns:repeat(2,1fr)}
     .tile .t-val{font-size:25px}
-    #mqttUser,#mqttPass{flex:1;min-width:120px;width:auto}
     .conn-state{min-width:0;width:100%}
     .btn-off{flex:1;align-self:flex-start;min-height:44px}
     .statusbar{gap:2px 12px;font-size:11px}
@@ -224,7 +235,32 @@
   }
 </style>
 </head>
-<body>
+<body class="locked">
+
+<div id="login" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
+  <form class="login-card" id="loginForm" autocomplete="on" novalidate>
+    <div class="brand">POWER<span class="e">ELECTRONICS</span></div>
+    <div class="brand-sub">Buck Monitor 2.0 · Web</div>
+    <h1 id="loginTitle">Sign in</h1>
+    <p class="hint">Connect to the buck converter through EMQX Cloud.</p>
+    <label for="mqttUser">Username</label>
+    <input id="mqttUser" name="username" type="text" spellcheck="false" autocapitalize="off"
+           autocomplete="username" value="dashboard-buck01">
+    <label for="mqttPass">Password</label>
+    <input id="mqttPass" name="password" type="password" autocomplete="current-password">
+    <details>
+      <summary>Broker settings</summary>
+      <label for="brokerUrl">Broker WebSocket URL</label>
+      <input id="brokerUrl" type="url" spellcheck="false"
+             value="wss://o7d0fdd1.ala.asia-southeast1.emqxsl.com:8084/mqtt">
+    </details>
+    <div class="login-err" id="loginErr" role="alert"></div>
+    <div class="login-actions">
+      <button id="btnLogin" class="btn primary" type="submit">Sign in</button>
+      <button id="btnSimLogin" class="btn ghost" type="button">Open simulation (no hardware)</button>
+    </div>
+  </form>
+</div>
 
 <header>
   <div>
@@ -233,19 +269,8 @@
   </div>
   <div class="head-right">
     <div class="conn">
-      <label for="modeSel">Mode</label>
-      <select id="modeSel" aria-label="Connection mode">
-        <option value="mqtt" selected>MQTT · EMQX Cloud</option>
-        <option value="sim">Simulation</option>
-      </select>
       <span class="sim-chip">SIMULATION</span>
-      <input id="brokerUrl" class="mqtt-only" type="url" spellcheck="false"
-             value="wss://o7d0fdd1.ala.asia-southeast1.emqxsl.com:8084/mqtt" aria-label="Broker WebSocket URL">
-      <input id="mqttUser" class="mqtt-only" type="text" spellcheck="false" autocomplete="username"
-             value="dashboard-buck01" aria-label="MQTT username">
-      <input id="mqttPass" class="mqtt-only" type="password" autocomplete="current-password"
-             placeholder="MQTT password" aria-label="MQTT password">
-      <button id="btnConn" class="btn primary" type="button">Connect</button>
+      <button id="btnConn" class="btn" type="button">Sign out</button>
       <div class="conn-state">
         <span id="connDot" class="dot"></span>
         <span id="connText">Broker disconnected · ESP unknown</span>
@@ -253,7 +278,7 @@
     </div>
     <button id="btnOff" class="btn danger btn-off hw-cmd" type="button"
             title="Send OFF immediately (Esc)">OFF&nbsp;&nbsp;Esc</button>
-    <button id="btnTheme" class="btn-theme" type="button" title="Toggle light / dark theme" aria-label="Toggle theme">☀</button>
+    <button id="btnTheme" class="btn-theme" type="button" title="Toggle light / dark theme" aria-label="Toggle theme">☾</button>
   </div>
 </header>
 
@@ -345,62 +370,6 @@
         </div>
 
         <div class="side">
-          <h3>POWER STAGE</h3>
-          <svg id="diagram" viewBox="0 0 440 284" role="img" aria-label="Buck converter power stage diagram">
-            <!-- ground rail -->
-            <path class="wire" d="M46 214 H404"/>
-            <path class="wire" d="M66 214 v8 M54 222 h24 M59 227 h14 M63 232 h6"/>
-            <!-- Vin source -->
-            <circle class="comp" cx="66" cy="118" r="24"/>
-            <text class="val" x="66" y="114" text-anchor="middle">Vin</text>
-            <text class="lbl" id="dgVin" x="66" y="130" text-anchor="middle">-- V</text>
-            <path class="wire" d="M66 94 V58 H150"/>
-            <path class="wire" d="M66 142 V214"/>
-            <!-- switch Q1 -->
-            <g id="dgQ">
-              <rect id="dgQBox" x="150" y="40" width="52" height="36" fill="none" class="comp"/>
-              <text class="val" x="176" y="57" text-anchor="middle">Q1</text>
-              <text class="lbl" id="dgQState" x="176" y="71" text-anchor="middle">OFF</text>
-            </g>
-            <path class="wire" d="M176 40 V24 H238"/>
-            <text class="val" id="dgDuty" x="207" y="16" text-anchor="middle">PWM -- %</text>
-            <path class="wire" d="M202 58 H252"/>
-            <circle id="dgNode" cx="252" cy="58" r="4" fill="var(--muted)"/>
-            <!-- diode freewheel -->
-            <g id="dgD">
-              <path class="wire" d="M252 58 V118"/>
-              <path id="dgDTri" class="comp" d="M238 146 L266 146 L252 122 Z"/>
-              <path class="comp" d="M238 118 H266"/>
-              <path class="wire" d="M252 146 V214"/>
-              <text class="lbl" x="222" y="140" text-anchor="end">D</text>
-              <text class="lbl" id="dgDState" x="222" y="155" text-anchor="end">freewheel</text>
-            </g>
-            <!-- inductor -->
-            <path class="wire" d="M252 58 H272"/>
-            <path id="dgL" class="comp" d="M272 58 a8 8 0 0 1 16 0 a8 8 0 0 1 16 0 a8 8 0 0 1 16 0 a8 8 0 0 1 16 0"/>
-            <text class="lbl" x="304" y="40" text-anchor="middle">L1</text>
-            <path class="wire" d="M336 58 H392"/>
-            <circle cx="368" cy="58" r="4" fill="var(--muted)"/>
-            <!-- output cap -->
-            <path class="wire" d="M352 58 V128"/>
-            <path class="comp" d="M336 128 H368 M336 138 H368"/>
-            <path class="wire" d="M352 138 V214"/>
-            <text class="lbl" x="330" y="136" text-anchor="end">C1</text>
-            <!-- load -->
-            <path class="wire" d="M392 58 V96"/>
-            <rect class="comp" x="380" y="96" width="24" height="52" fill="none"/>
-            <path class="wire" d="M392 148 V214"/>
-            <text class="lbl" x="392" y="166" text-anchor="middle">Load</text>
-            <!-- output labels -->
-            <text class="val" x="392" y="40" text-anchor="middle">Vout</text>
-            <text class="lbl" id="dgVo" x="368" y="84" text-anchor="middle">-- V</text>
-            <text class="lbl" id="dgIo" x="304" y="88" text-anchor="middle">Io -- A</text>
-            <text class="val" id="dgState" x="46" y="250">State --</text>
-            <text class="lbl" id="dgMode" x="170" y="250">Mode --</text>
-            <text class="lbl" id="dgPhase" x="404" y="272" text-anchor="end">switching indication slowed</text>
-          </svg>
-
-          <div class="sep"></div>
           <h3>LIVE DIAGNOSTICS</h3>
           <div class="diag" id="diag"><span class="mark muted">-</span><span class="muted">No telemetry yet.</span></div>
 
@@ -575,7 +544,7 @@
   <span id="sbAge">Telemetry <b>--</b></span>
   <span id="sbRate">Rate <b>--</b></span>
   <span id="sbRec"></span>
-  <span class="msg" id="sbMsg">MQTT mode — enter password and press Connect, or switch to Simulation</span>
+  <span class="msg" id="sbMsg">Not connected</span>
 </div>
 
 <script>
@@ -628,6 +597,9 @@ var S = {
   simOn: false,              // simulation transport running
   mqttClient: null,
   mqttIntent: false,         // user wants MQTT connected (drives auto-reconnect)
+  loggedIn: false,           // passed the sign-in screen with a successful connect
+  loginPending: false,       // sign-in attempt in progress
+  lastMqttErr: "",
   brokerState: "off",        // off | connecting | connected | reconnecting
   espAvail: "unknown",       // unknown | online | offline
   reconnectTimer: null,
@@ -723,7 +695,7 @@ function canCommand() {
   return S.brokerState === "connected";
 }
 function commandBlockReason() {
-  if (S.mode === "sim") return "Simulation is stopped — press Connect to run it.";
+  if (S.mode === "sim") return "Simulation is stopped.";
   if (S.brokerState !== "connected") return "MQTT broker not connected — command not sent.";
   return "";
 }
@@ -736,7 +708,7 @@ function refreshGating() {
   if (S.mode === "sim") {
     dot.className = "dot " + (S.simOn ? "ok" : "");
     txt.textContent = S.simOn ? "Simulation connected" : "Simulation stopped";
-    $("btnConn").textContent = S.simOn ? "Disconnect" : "Connect";
+    $("btnConn").textContent = "Exit simulation";
     $("sbLink").innerHTML = "Link <b>simulation</b>";
     $("sbTopic").innerHTML = "Source <b>local model</b>";
   } else {
@@ -746,7 +718,7 @@ function refreshGating() {
     dot.className = "dot " + (S.brokerState === "connected"
       ? (S.espAvail === "online" ? "ok" : "warn")
       : (S.brokerState === "off" ? "" : "warn"));
-    $("btnConn").textContent = S.mqttIntent ? "Disconnect" : "Connect";
+    $("btnConn").textContent = "Sign out";
     $("sbLink").innerHTML = "Broker <b>" + S.brokerState + "</b> · ESP <b>" + S.espAvail + "</b>";
     $("sbTopic").innerHTML = "Topic <b>" + BASE_TOPIC + "</b>";
   }
@@ -768,7 +740,6 @@ function onTelemetry(d, source) {
     $("sbRec").innerHTML = "REC <b>" + S.recRows.length + " rows</b>";
   }
   updateKpis(d);
-  updateDiagram(d);
   updateDiag();
   updateFaultUi(d);
   drawCharts();
@@ -882,46 +853,6 @@ function updateDiag() {
       mark[it[0]] + "</span>" + esc(it[1]) + "</div>";
   }).join("");
 }
-
-/* ---------------- power stage diagram ---------------- */
-var dgPhaseOn = true;
-function updateDiagram(d) {
-  if (!d) return;
-  $("dgVin").textContent = fmt(d.vi, 2) + " V";
-  $("dgVo").textContent = fmt(d.vo, 3) + " V";
-  $("dgIo").textContent = "Io " + fmt(d.iina, 3) + " A";
-  $("dgDuty").textContent = "PWM " + fmt(d.du, 1) + " %";
-  $("dgState").textContent = "State " + (STATE_NAMES[d.st] || d.st);
-  $("dgMode").textContent = "Mode " + (d.st === 2 ? (MODE_NAMES[d.md] || "--") : "--") +
-    " · " + fmt(d.po, 2) + " W";
-  paintDiagramPhase();
-}
-function paintDiagramPhase() {
-  var d = S.dat;
-  var running = d && d.st === 2;
-  var qOn = running && dgPhaseOn;
-  var dOn = running && !dgPhaseOn;
-  $("dgQBox").setAttribute("class", "comp" + (qOn ? " on" : ""));
-  $("dgQState").textContent = running ? (qOn ? "ON" : "OFF") : "OFF";
-  $("dgQState").setAttribute("class", qOn ? "val accent-t" : "lbl");
-  $("dgDTri").setAttribute("class", "comp" + (dOn ? " on" : ""));
-  $("dgDState").textContent = dOn ? "freewheel" : "diode";
-  $("dgNode").setAttribute("fill", running ? "var(--accent)" : "var(--muted)");
-  $("dgPhase").textContent = running
-    ? (qOn ? "Q1 on: Vin -> L1 -> load" : "Q1 off: D freewheels L1 current")
-    : "switching indication slowed";
-}
-/* Slowed switching indication: Q1 on for duty% of each 1 s cycle. */
-setInterval(function () {
-  var d = S.dat;
-  if (!d || d.st !== 2) { dgPhaseOn = false; paintDiagramPhase(); return; }
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    dgPhaseOn = d.du > 0; paintDiagramPhase(); return;
-  }
-  var phase = (performance.now() % 1000) / 10; // 0..100
-  var on = phase < Math.max(0, Math.min(100, d.du));
-  if (on !== dgPhaseOn) { dgPhaseOn = on; paintDiagramPhase(); }
-}, 40);
 
 /* ---------------- charts ---------------- */
 function setupCanvas(cv) {
@@ -1340,6 +1271,7 @@ $("termIn").addEventListener("keydown", function (e) {
 
 /* keyboard: Ctrl+1..5 tabs, Esc OFF, F5 GET */
 document.addEventListener("keydown", function (e) {
+  if (document.body.classList.contains("locked")) return;   // sign-in screen: no shortcuts
   if (e.ctrlKey && ["1", "2", "3", "4", "5"].indexOf(e.key) >= 0) {
     e.preventDefault();
     selectTab(TAB_KEYS[parseInt(e.key, 10) - 1]);
@@ -1591,22 +1523,15 @@ function mqttConnect() {
   var user = $("mqttUser").value.trim();
   var pass = $("mqttPass").value;
   if (!/^wss?:\/\//.test(url)) {
-    logLine("error", "Broker URL must start with wss:// (EMQX WebSocket TLS, port 8084).");
-    setMsg("Broker URL must start with wss://");
-    return;
+    $("loginForm").querySelector("details").open = true;
+    return connFail("Broker URL must start with wss:// (EMQX WebSocket TLS, port 8084).", "brokerUrl");
   }
-  if (!user) { logLine("error", "MQTT username is empty."); setMsg("MQTT username is empty."); return; }
-  if (!pass) {
-    logLine("error", "MQTT password is empty — enter the dashboard-buck01 password (runtime only, never stored).");
-    setMsg("Enter the MQTT password first.");
-    $("mqttPass").focus();
-    return;
-  }
+  if (!user) return connFail("Enter the username.", "mqttUser");
+  if (!pass) return connFail("Enter the password.", "mqttPass");
   if (typeof mqtt === "undefined") {
-    logLine("error", "MQTT.js library did not load (CDN unreachable). Simulation still works.");
-    setMsg("MQTT library failed to load.");
-    return;
+    return connFail("MQTT library did not load (no internet?). Simulation still works.");
   }
+  S.lastMqttErr = "";
   S.mqttIntent = true;
   S.brokerState = "connecting";
   S.espAvail = "unknown";
@@ -1627,6 +1552,11 @@ function mqttConnect() {
 
   client.on("connect", function () {
     if (S.mqttClient !== client) return;
+    if (!S.loggedIn) {
+      S.loggedIn = true;
+      hideLogin();
+      logLine("conn", "Signed in as " + user + ".");
+    }
     S.brokerState = "connected";
     S.reconnectDelay = 1000;
     logLine("conn", "Broker connected. Subscribing " + BASE_TOPIC + "/# …");
@@ -1672,12 +1602,24 @@ function mqttConnect() {
   });
   client.on("error", function (err) {
     if (S.mqttClient !== client) return;
-    logLine("error", "MQTT error: " + err.message +
-      " (check hostname, username/password, ACL, spend limit)");
+    S.lastMqttErr = err.message || String(err);
+    logLine("error", "MQTT error: " + S.lastMqttErr);
+    // CONNACK 4 = bad username/password, 5 = not authorized: retrying cannot help.
+    if (err.code === 4 || err.code === 5 || /bad user|password|not authori/i.test(S.lastMqttErr)) {
+      mqttDisconnect(true);
+      signOutTo("Wrong username or password.");
+    }
   });
   client.on("close", function () {
     if (S.mqttClient !== client) return;
     S.mqttClient = null;
+    if (!S.loggedIn) {
+      // First connect from the sign-in screen failed: report it there, no retry loop.
+      mqttDisconnect(false);
+      loginError("Cannot reach the broker" + (S.lastMqttErr ? " (" + S.lastMqttErr + ")" : "") +
+        ". Check the internet connection or the broker URL.");
+      return;
+    }
     if (S.mqttIntent) {
       S.brokerState = "reconnecting";
       var delay = S.reconnectDelay;
@@ -1726,42 +1668,77 @@ function resetSessionData() {
   $("scopeStatus").textContent = "No status received yet.";
   renderParams(); renderLocalFields(); updateDiag(); drawCharts();
 }
-$("modeSel").addEventListener("change", function () {
-  var next = $("modeSel").value;
-  if (next === S.mode) return;
-  if (S.mode === "mqtt") mqttDisconnect(true);
-  if (S.mode === "sim") simStop();
-  S.mode = next;
-  document.body.classList.toggle("sim", next === "sim");
-  resetSessionData();
-  if (next === "sim") {
-    S.sim = newSim();
-    simStart();
-    logLine("conn", "Simulation mode — generated locally, not hardware data.");
-    setMsg("SIMULATION — no hardware connected");
-  } else {
-    logLine("conn", "MQTT mode — enter the dashboard-buck01 password and press Connect.");
-    setMsg("MQTT mode — not connected.");
-    if (!$("mqttPass").value) $("mqttPass").focus();
+/* ---------------- sign-in screen ---------------- */
+function setLoginBusy(busy) {
+  S.loginPending = busy;
+  $("btnLogin").disabled = busy;
+  $("btnSimLogin").disabled = busy;
+  $("btnLogin").textContent = busy ? "Connecting…" : "Sign in";
+}
+function loginError(msg) {
+  setLoginBusy(false);
+  $("loginErr").textContent = msg;
+  $("loginErr").classList.add("show");
+}
+function showLogin(msg) {
+  document.body.classList.add("locked");
+  setLoginBusy(false);
+  if (msg) loginError(msg); else $("loginErr").classList.remove("show");
+  $("mqttPass").focus();
+}
+function hideLogin() {
+  setLoginBusy(false);
+  $("loginErr").classList.remove("show");
+  document.body.classList.remove("locked");
+}
+/* Validation or connect failure: on the sign-in screen, show it there. */
+function connFail(msg, focusId) {
+  logLine("error", msg);
+  setMsg(msg);
+  if (document.body.classList.contains("locked")) {
+    loginError(msg);
+    if (focusId) $(focusId).focus();
   }
+}
+/* Leave the dashboard and return to sign-in (MQTT already disconnected). */
+function signOutTo(msg) {
+  S.loggedIn = false;
+  resetSessionData();
+  refreshGating();
+  showLogin(msg);
+}
+$("loginForm").addEventListener("submit", function (e) {
+  e.preventDefault();
+  if (S.loginPending) return;
+  $("loginErr").classList.remove("show");
+  setLoginBusy(true);
+  mqttConnect();
+  if (!S.mqttIntent) setLoginBusy(false);   // validation failed before connecting
+});
+$("btnSimLogin").addEventListener("click", function () {
+  S.mode = "sim";
+  document.body.classList.add("sim");
+  resetSessionData();
+  S.sim = newSim();
+  simStart();
+  hideLogin();
+  logLine("conn", "Simulation mode — generated locally, not hardware data.");
+  setMsg("SIMULATION — no hardware connected");
   refreshGating();
 });
 $("btnConn").addEventListener("click", function () {
   if (S.mode === "sim") {
-    if (S.simOn) { simStop(); logLine("conn", "Simulation stopped."); setMsg("Simulation stopped."); }
-    else { simStart(); logLine("conn", "Simulation running."); setMsg("SIMULATION — no hardware connected"); }
+    simStop();
+    S.mode = "mqtt";
+    document.body.classList.remove("sim");
+    logLine("conn", "Simulation closed.");
+    signOutTo();
     return;
   }
-  if (S.mqttIntent) {
-    mqttDisconnect(true);
-    logLine("conn", "MQTT disconnected by user. Password field cleared.");
-    setMsg("MQTT disconnected.");
-  } else {
-    mqttConnect();
-  }
-});
-$("mqttPass").addEventListener("keydown", function (e) {
-  if (e.key === "Enter" && !S.mqttIntent) mqttConnect();
+  mqttDisconnect(true);
+  logLine("conn", "Signed out. Password cleared.");
+  setMsg("Signed out.");
+  signOutTo();
 });
 
 /* ---------------- slow tick: age, rate, diagnostics ---------------- */
@@ -1786,11 +1763,12 @@ setInterval(function () {
 /* ---------------- init ---------------- */
 renderLocalFields();
 renderLog();
-logLine("conn", "Buck Monitor 2.0 Web — MQTT mode. Enter the dashboard-buck01 password and press Connect, or switch Mode to Simulation to test without hardware.");
+logLine("conn", "Buck Monitor 2.0 Web — sign in with the dashboard-buck01 password, or open the simulation.");
 logLine("info", "Whitelist: ON, OFF, CLR, VSET, ILIM, SLEW, GET, PING. STM32 remains gatekeeper.");
 updateDiag();
 refreshGating();
 drawCharts();
+$("mqttPass").focus();
 </script>
 </body>
 </html>
