@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
-<title>Buck Monitor Web</title>
+<title>Smart Buck Converter</title>
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <style>
   [data-theme="dark"]{
@@ -240,7 +240,7 @@
 <div id="login" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
   <form class="login-card" id="loginForm" autocomplete="on" novalidate>
     <div class="brand">POWER<span class="e">ELECTRONICS</span></div>
-    <div class="brand-sub">Buck Monitor 2.0 · Web</div>
+    <div class="brand-sub">Dashboard Smart Buck Converter</div>
     <h1 id="loginTitle">Sign in</h1>
     <p class="hint">Connect to the buck converter through EMQX Cloud.</p>
     <label for="mqttUser">Username</label>
@@ -265,7 +265,7 @@
 <header>
   <div>
     <div class="brand">POWER<span class="e">ELECTRONICS</span></div>
-    <div class="brand-sub">Buck Monitor 2.0 · Web</div>
+    <div class="brand-sub">Dashboard Smart Buck Converter</div>
   </div>
   <div class="head-right">
     <div class="conn">
@@ -299,7 +299,7 @@
       Ctrl+1..5&nbsp;&nbsp;switch tabs<br>
       Esc&nbsp;&nbsp;output OFF<br>
       F5&nbsp;&nbsp;read parameters
-      <div style="margin-top:8px">Buck Monitor 2.0 Web</div>
+      <div style="margin-top:8px">Smart Buck Converter</div>
     </div>
   </nav>
   <div class="vline"></div>
@@ -1763,7 +1763,7 @@ setInterval(function () {
 /* ---------------- init ---------------- */
 renderLocalFields();
 renderLog();
-logLine("conn", "Buck Monitor 2.0 Web — sign in with the dashboard-buck01 password, or open the simulation.");
+logLine("conn", "Dashboard Smart Buck Converter — sign in with the dashboard-buck01 password, or open the simulation.");
 logLine("info", "Whitelist: ON, OFF, CLR, VSET, ILIM, SLEW, GET, PING. STM32 remains gatekeeper.");
 updateDiag();
 refreshGating();
