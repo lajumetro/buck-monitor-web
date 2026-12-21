@@ -71,8 +71,31 @@
   body.locked > *:not(#login){display:none !important}
   body:not(.locked) #login{display:none}
   #login{min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;
-    padding:24px 16px;background:var(--bg)}
-  .login-card{width:100%;max-width:380px;background:var(--panel);padding:28px 26px 24px}
+    padding:24px 16px;background:var(--bg);position:relative;overflow:hidden}
+  /* Latar sign-in: layar osiloskop dengan gelombang buck (PWM, arus induktor, Vout) yang bergulir */
+  .login-bg{position:absolute;inset:0;pointer-events:none}
+  .login-bg::before{content:"";position:absolute;inset:0;
+    background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px),
+      linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+    background-size:160px 160px,160px 160px,32px 32px,32px 32px;background-position:center;
+    -webkit-mask-image:radial-gradient(ellipse at center,#000 35%,transparent 88%);
+            mask-image:radial-gradient(ellipse at center,#000 35%,transparent 88%)}
+  .login-bg svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .login-glow{position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(600px 420px at 12% 8%,rgba(255,194,14,.20),transparent 70%),
+               radial-gradient(520px 420px at 92% 96%,rgba(37,125,224,.14),transparent 70%)}
+  .login-bg .tr{fill:none;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+  .login-bg .tr-pwm{stroke:var(--accent);opacity:.9}
+  .login-bg .tr-il{stroke:var(--s1);opacity:.7}
+  .login-bg .tr-vo{stroke:var(--s3);opacity:.7}
+  .login-bg .lbl{font:600 12px Consolas,ui-monospace,monospace;fill:var(--muted);letter-spacing:.6px}
+  .login-bg .lbl b{fill:var(--text)}
+  .login-bg .scroll{animation:scopeScroll var(--scope-t,5s) linear infinite}
+  @keyframes scopeScroll{to{transform:translateX(var(--scope-per,-160px))}}
+  @media (prefers-reduced-motion:reduce){.login-bg .scroll{animation:none}}
+  .login-card{width:100%;max-width:380px;background:var(--panel);padding:28px 26px 24px;
+    position:relative;z-index:1;border-top:3px solid var(--accent);
+    box-shadow:0 24px 60px -24px rgba(0,0,0,.45)}
   .login-card .brand{font-size:24px}
   .login-card h1{font-size:20px;font-weight:700;margin:26px 0 4px}
   .login-card .hint{color:var(--muted);font-size:13.5px;margin:0 0 6px}
@@ -238,6 +261,8 @@
 <body class="locked">
 
 <div id="login" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
+  <div class="login-glow" aria-hidden="true"></div>
+  <div class="login-bg" aria-hidden="true"><svg id="loginScope" xmlns="http://www.w3.org/2000/svg"></svg></div>
   <form class="login-card" id="loginForm" autocomplete="on" novalidate>
     <div class="brand">POWER<span class="e">ELECTRONICS</span></div>
     <div class="brand-sub">Dashboard Smart Buck Converter</div>
@@ -1680,8 +1705,57 @@ function loginError(msg) {
   $("loginErr").textContent = msg;
   $("loginErr").classList.add("show");
 }
+// Gelombang dekoratif di layar sign-in. Digambar ulang hanya saat ukuran berubah;
+// gerakannya cukup satu translate CSS per periode, jadi loop mulus dan ringan.
+function drawLoginBg() {
+  const svg = $("loginScope");
+  if (!svg || !document.body.classList.contains("locked")) return;
+  const W = Math.max(320, svg.clientWidth), H = Math.max(480, svg.clientHeight);
+  const P = 160, D = 0.42;
+  let A = Math.min(64, H * 0.08);
+  const rows = [
+    { y: H * 0.17, cls: "tr-pwm", ch: "CH1", name: "PWM gate", info: "D = 0.42" },
+    { y: H * 0.50, cls: "tr-il",  ch: "CH2", name: "Inductor current", info: "ripple" },
+    { y: H * 0.83, cls: "tr-vo",  ch: "CH3", name: "Vout", info: "5.00 V" }
+  ];
+  // Layar sempit: kartu menutupi tengah, jadi CH1 di atas kartu dan CH3 di bawahnya.
+  const card = document.querySelector(".login-card").getBoundingClientRect();
+  if (W - card.width < 240) {
+    const top = card.top, bot = H - card.bottom;
+    A = Math.max(16, Math.min(A, Math.min(top, bot) * 0.35));
+    rows[0].y = Math.max(A / 2 + 30, top / 2 + 10);
+    rows[2].y = card.bottom + Math.max(bot / 2 + 8, A / 2 + 30);
+  }
+  const x0 = -P, x1 = W + 2 * P;
+  let pwm = "", il = "", vo = "";
+  for (let x = x0; x < x1; x += P) {
+    const xd = x + P * D, y0 = rows[0].y;
+    pwm += (pwm ? "L" : "M") + x + " " + (y0 + A / 2) + "L" + x + " " + (y0 - A / 2) +
+           "L" + xd + " " + (y0 - A / 2) + "L" + xd + " " + (y0 + A / 2) + "L" + (x + P) + " " + (y0 + A / 2);
+    const y1 = rows[1].y;
+    il += (il ? "L" : "M") + x + " " + (y1 + A / 2) + "L" + xd + " " + (y1 - A / 2);
+    const y2 = rows[2].y, r = A * 0.16;
+    for (let k = 0; k <= 8; k++) {
+      const t = k / 8, yy = y2 + r * Math.cos(2 * Math.PI * (t - D / 2));
+      vo += (vo || k ? "L" : "M") + (x + t * P).toFixed(1) + " " + yy.toFixed(1);
+    }
+  }
+  il += "L" + x1 + " " + (rows[1].y + A / 2);
+  const lbl = rows.map(function (r) {
+    return '<text class="lbl" x="18" y="' + (r.y - A / 2 - 14).toFixed(0) + '"><tspan font-weight="700">' + r.ch +
+           '</tspan>  ' + r.name + '  \u00b7  ' + r.info + '</text>';
+  }).join("");
+  svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+  svg.style.setProperty("--scope-per", -P + "px");
+  svg.innerHTML = '<g class="scroll">' +
+    '<path class="tr tr-pwm" d="' + pwm + '"/><path class="tr tr-il" d="' + il + '"/><path class="tr tr-vo" d="' + vo + '"/>' +
+    '</g>' + lbl;
+}
+window.addEventListener("resize", drawLoginBg);
+
 function showLogin(msg) {
   document.body.classList.add("locked");
+  drawLoginBg();
   setLoginBusy(false);
   if (msg) loginError(msg); else $("loginErr").classList.remove("show");
   $("mqttPass").focus();
@@ -1768,6 +1842,7 @@ logLine("info", "Whitelist: ON, OFF, CLR, VSET, ILIM, SLEW, GET, PING. STM32 rem
 updateDiag();
 refreshGating();
 drawCharts();
+drawLoginBg();
 $("mqttPass").focus();
 </script>
 </body>
