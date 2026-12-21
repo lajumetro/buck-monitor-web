@@ -88,8 +88,6 @@
   .login-bg .tr-pwm{stroke:var(--accent);opacity:.9}
   .login-bg .tr-il{stroke:var(--s1);opacity:.7}
   .login-bg .tr-vo{stroke:var(--s3);opacity:.7}
-  .login-bg .lbl{font:600 12px Consolas,ui-monospace,monospace;fill:var(--muted);letter-spacing:.6px}
-  .login-bg .lbl b{fill:var(--text)}
   .login-bg .scroll{animation:scopeScroll var(--scope-t,5s) linear infinite}
   @keyframes scopeScroll{to{transform:translateX(var(--scope-per,-160px))}}
   @media (prefers-reduced-motion:reduce){.login-bg .scroll{animation:none}}
@@ -1714,17 +1712,17 @@ function drawLoginBg() {
   const P = 160, D = 0.42;
   let A = Math.min(64, H * 0.08);
   const rows = [
-    { y: H * 0.17, cls: "tr-pwm", ch: "CH1", name: "PWM gate", info: "D = 0.42" },
-    { y: H * 0.50, cls: "tr-il",  ch: "CH2", name: "Inductor current", info: "ripple" },
-    { y: H * 0.83, cls: "tr-vo",  ch: "CH3", name: "Vout", info: "5.00 V" }
+    { y: H * 0.17 },   // PWM gate
+    { y: H * 0.50 },   // arus induktor
+    { y: H * 0.83 }    // Vout
   ];
-  // Layar sempit: kartu menutupi tengah, jadi CH1 di atas kartu dan CH3 di bawahnya.
+  // Layar sempit: kartu menutupi tengah, jadi PWM di atas kartu dan Vout di bawahnya.
   const card = document.querySelector(".login-card").getBoundingClientRect();
   if (W - card.width < 240) {
     const top = card.top, bot = H - card.bottom;
     A = Math.max(16, Math.min(A, Math.min(top, bot) * 0.35));
-    rows[0].y = Math.max(A / 2 + 30, top / 2 + 10);
-    rows[2].y = card.bottom + Math.max(bot / 2 + 8, A / 2 + 30);
+    rows[0].y = Math.max(A / 2 + 12, top / 2);
+    rows[2].y = card.bottom + Math.max(bot / 2, A / 2 + 12);
   }
   const x0 = -P, x1 = W + 2 * P;
   let pwm = "", il = "", vo = "";
@@ -1741,15 +1739,11 @@ function drawLoginBg() {
     }
   }
   il += "L" + x1 + " " + (rows[1].y + A / 2);
-  const lbl = rows.map(function (r) {
-    return '<text class="lbl" x="18" y="' + (r.y - A / 2 - 14).toFixed(0) + '"><tspan font-weight="700">' + r.ch +
-           '</tspan>  ' + r.name + '  \u00b7  ' + r.info + '</text>';
-  }).join("");
   svg.setAttribute("viewBox", "0 0 " + W + " " + H);
   svg.style.setProperty("--scope-per", -P + "px");
   svg.innerHTML = '<g class="scroll">' +
     '<path class="tr tr-pwm" d="' + pwm + '"/><path class="tr tr-il" d="' + il + '"/><path class="tr tr-vo" d="' + vo + '"/>' +
-    '</g>' + lbl;
+    '</g>';
 }
 window.addEventListener("resize", drawLoginBg);
 
